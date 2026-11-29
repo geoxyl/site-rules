@@ -1,0 +1,17 @@
+domain:apple.news
+full:gspe1-ssl.ls.apple.com
+full:apple.comscoreresearch.com
+full:news-edge.apple.com
+full:news-events.apple.com
+full:news-client.apple.com
+full:news-client-search.apple.com
+full:news-assets.apple.com
+full:news-todayconfig-edge.apple.com
+full:news-sports-events.apple.com
+full:news-app-events.apple.com
+full:newsletter-edge.apple.com
+full:news-record-edge.apple.com
+full:gateway.icloud.com
+full:cvws.icloud-content.com
+full:api.apple-cloudkit.com
+full:configuration.apple.com

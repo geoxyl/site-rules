@@ -1,1 +1,18 @@
 payload:
+  - DOMAIN-SUFFIX,apple.news
+  - DOMAIN,gspe1-ssl.ls.apple.com
+  - DOMAIN,apple.comscoreresearch.com
+  - DOMAIN,news-edge.apple.com
+  - DOMAIN,news-events.apple.com
+  - DOMAIN,news-client.apple.com
+  - DOMAIN,news-client-search.apple.com
+  - DOMAIN,news-assets.apple.com
+  - DOMAIN,news-todayconfig-edge.apple.com
+  - DOMAIN,news-sports-events.apple.com
+  - DOMAIN,news-app-events.apple.com
+  - DOMAIN,newsletter-edge.apple.com
+  - DOMAIN,news-record-edge.apple.com
+  - DOMAIN,gateway.icloud.com
+  - DOMAIN,cvws.icloud-content.com
+  - DOMAIN,api.apple-cloudkit.com
+  - DOMAIN,configuration.apple.com
