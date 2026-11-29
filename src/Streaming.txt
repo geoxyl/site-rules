@@ -1,0 +1,5 @@
+geosite:netflix
+geosite:disney
+geosite:hulu
+geosite:hbo
+geosite:primevideo
