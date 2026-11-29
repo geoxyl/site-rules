@@ -1,82 +1,177 @@
-import os
+#!/usr/bin/env python3
+"""
+Unified Proxy Rules Compiler
+- Scans all src/*.txt files (including apple-news.txt, direct.txt, ai_static.txt, etc.)
+- Keeps compact geosite:/geoip: tags for PassWall 2 (dist/passwall2/*.txt)
+- Expands geosite:/geoip: tags into real domain/CIDR rules for Shadowrocket (dist/shadowrocket/*.list)
+"""
+
+from datetime import datetime, timezone
+import ipaddress
 from pathlib import Path
+import urllib.error
+import urllib.request
 
-SRC_DIR = Path("src")
-DIST_DIR = Path("dist")
+ROOT_DIR = Path(__file__).resolve().parent.parent
+SRC_DIR = ROOT_DIR / "src"
+SR_OUT_DIR = ROOT_DIR / "dist" / "shadowrocket"
+PW2_OUT_DIR = ROOT_DIR / "dist" / "passwall2"
 
-TARGETS = {
-    "shadowrocket": DIST_DIR / "shadowrocket",
-    "passwall2": DIST_DIR / "passwall2",
-    "passwall": DIST_DIR / "passwall",
-    "clash": DIST_DIR / "clash",
-}
-
-
-def parse_line(raw_line: str):
-    """Return (match_type, domain) where match_type is 'full' or 'domain'."""
-    line = raw_line.split("#", 1)[0].strip()
-    if not line:
-        return None
-
-    if line.startswith("full:"):
-        return ("full", line[5:].strip())
-    if line.startswith("domain:"):
-        return ("domain", line[7:].strip())
-    return ("domain", line)
+# Upstream mirror of Loyalsoldier/v2ray-rules-dat in plain-text .list format
+UPSTREAM_BASE = "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo"
+_UPSTREAM_CACHE: dict[str, list[str]] = {}
 
 
-def compile_file(src_file: Path):
-    entries = []
-    seen = set()
+def fetch_upstream_tag(kind: str, tag: str) -> list[str]:
+  """Fetch and convert a geosite or geoip tag into Shadowrocket rule lines."""
+  cache_key = f"{kind}:{tag}"
+  if cache_key in _UPSTREAM_CACHE:
+    return _UPSTREAM_CACHE[cache_key]
 
-    with src_file.open("r", encoding="utf-8") as f:
-        for raw_line in f:
-            parsed = parse_line(raw_line)
-            if parsed and parsed not in seen:
-                seen.add(parsed)
-                entries.append(parsed)
+  url = f"{UPSTREAM_BASE}/{kind}/{tag}.list"
+  converted: list[str] = []
 
-    stem = src_file.stem
+  try:
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=20) as resp:
+      lines = resp.read().decode("utf-8").splitlines()
+  except (urllib.error.URLError, TimeoutError) as exc:
+    print(f"  [WARN] Failed to fetch {url}: {exc}")
+    _UPSTREAM_CACHE[cache_key] = []
+    return []
 
-    # 1. Shadowrocket (.list)
-    sr_lines = [
-        f"DOMAIN,{dom}" if mtype == "full" else f"DOMAIN-SUFFIX,{dom}"
-        for mtype, dom in entries
-    ]
-    (TARGETS["shadowrocket"] / f"{stem}.list").write_text(
-        "\n".join(sr_lines) + "\n", encoding="utf-8"
+  for raw in lines:
+    item = raw.strip()
+    if not item or item.startswith("#"):
+      continue
+
+    if kind == "geosite":
+      if item.startswith("+."):
+        converted.append(f"DOMAIN-SUFFIX,{item[2:]}")
+      elif item.startswith("regexp:"):
+        # Shadowrocket supports URL-REGEX; skip domain-only regexes if incompatible
+        continue
+      else:
+        converted.append(f"DOMAIN,{item}")
+
+    elif kind == "geoip":
+      valid, version = is_ip_cidr(item)
+      if valid:
+        prefix = "IP-CIDR6" if version == 6 else "IP-CIDR"
+        converted.append(f"{prefix},{item},no-resolve")
+
+  _UPSTREAM_CACHE[cache_key] = converted
+  return converted
+
+
+def is_ip_cidr(value: str) -> tuple[bool, int]:
+  try:
+    net = ipaddress.ip_network(value, strict=False)
+    return True, net.version
+  except ValueError:
+    return False, 0
+
+
+def parse_line(raw_line: str) -> tuple[list[str], str | None]:
+  """Return (list_of_shadowrocket_rules, passwall2_rule)."""
+  line = raw_line.split("#", 1)[0].strip()
+  if not line:
+    return [], None
+
+  # 1. Expand geosite:<tag> for Shadowrocket; keep raw tag for PassWall 2
+  if line.startswith("geosite:"):
+    tag = line.split(":", 1)[1].strip()
+    return fetch_upstream_tag("geosite", tag), line
+
+  # 2. Expand geoip:<tag> for Shadowrocket; keep raw tag for PassWall 2
+  if line.startswith("geoip:"):
+    tag = line.split(":", 1)[1].strip()
+    return fetch_upstream_tag("geoip", tag), line
+
+  # 3. Exact domain: full:example.com
+  if line.startswith("full:"):
+    domain = line[5:].strip().lower()
+    return [f"DOMAIN,{domain}"], f"full:{domain}"
+
+  # 4. Keyword: keyword:example
+  if line.startswith("keyword:"):
+    kw = line[8:].strip().lower()
+    return [f"DOMAIN-KEYWORD,{kw}"], f"keyword:{kw}"
+
+  # 5. Regex: regexp:... (PassWall 2 only)
+  if line.startswith("regexp:"):
+    return [], line
+
+  # 6. Domain suffix: domain:example.com
+  if line.startswith("domain:"):
+    domain = line[7:].strip().lower()
+    return [f"DOMAIN-SUFFIX,{domain}"], f"domain:{domain}"
+
+  # 7. IP / CIDR
+  valid_ip, version = is_ip_cidr(line)
+  if valid_ip:
+    sr_prefix = "IP-CIDR6" if version == 6 else "IP-CIDR"
+    normalized = str(ipaddress.ip_network(line, strict=False))
+    return [f"{sr_prefix},{normalized},no-resolve"], normalized
+
+  # 8. Bare domain fallback (e.g., news-edge.apple.com or example.com)
+  domain = line.lstrip(".").lower()
+  return [f"DOMAIN-SUFFIX,{domain}"], f"domain:{domain}"
+
+
+def compile_file(src_file: Path, timestamp: str) -> tuple[int, int]:
+  name = src_file.stem
+  sr_rules: list[str] = []
+  pw2_rules: list[str] = []
+  seen_sr: set[str] = set()
+  seen_pw2: set[str] = set()
+
+  for raw_line in src_file.read_text(encoding="utf-8").splitlines():
+    sr_list, pw2_rule = parse_line(raw_line)
+    for sr_rule in sr_list:
+      if sr_rule not in seen_sr:
+        seen_sr.add(sr_rule)
+        sr_rules.append(sr_rule)
+    if pw2_rule and pw2_rule not in seen_pw2:
+      seen_pw2.add(pw2_rule)
+      pw2_rules.append(pw2_rule)
+
+  header = [
+      f"# Generated by scripts/build.py | Source: src/{src_file.name}",
+      f"# Updated (UTC): {timestamp}",
+      "",
+  ]
+
+  (SR_OUT_DIR / f"{name}.list").write_text(
+      "\n".join(header + sr_rules) + "\n", encoding="utf-8"
+  )
+  (PW2_OUT_DIR / f"{name}.txt").write_text(
+      "\n".join(header + pw2_rules) + "\n", encoding="utf-8"
+  )
+
+  return len(sr_rules), len(pw2_rules)
+
+
+def main() -> None:
+  SRC_DIR.mkdir(parents=True, exist_ok=True)
+  SR_OUT_DIR.mkdir(parents=True, exist_ok=True)
+  PW2_OUT_DIR.mkdir(parents=True, exist_ok=True)
+
+  src_files = sorted(SRC_DIR.glob("*.txt"))
+  if not src_files:
+    print("No .txt files found in src/")
+    return
+
+  timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+  print(f"Building proxy rules at {timestamp} UTC...")
+
+  for src_file in src_files:
+    sr_count, pw2_count = compile_file(src_file, timestamp)
+    print(
+        f"  - {src_file.name} -> {sr_count} Shadowrocket rules, {pw2_count}"
+        " PassWall 2 rules"
     )
-
-    # 2. Passwall2 (.txt - explicit Xray/Sing-box prefixes)
-    pw2_lines = [f"{mtype}:{dom}" for mtype, dom in entries]
-    (TARGETS["passwall2"] / f"{stem}.txt").write_text(
-        "\n".join(pw2_lines) + "\n", encoding="utf-8"
-    )
-
-    # 3. Passwall v1 (.txt - bare domains only)
-    pw1_lines = [dom for _, dom in entries]
-    (TARGETS["passwall"] / f"{stem}.txt").write_text(
-        "\n".join(pw1_lines) + "\n", encoding="utf-8"
-    )
-
-    # 4. Clash (.yaml - classical payload)
-    clash_lines = ["payload:"] + [
-        f"  - DOMAIN,{dom}" if mtype == "full" else f"  - DOMAIN-SUFFIX,{dom}"
-        for mtype, dom in entries
-    ]
-    (TARGETS["clash"] / f"{stem}.yaml").write_text(
-        "\n".join(clash_lines) + "\n", encoding="utf-8"
-    )
-
-
-def main():
-    for folder in TARGETS.values():
-        folder.mkdir(parents=True, exist_ok=True)
-
-    for src_file in sorted(SRC_DIR.glob("*.txt")):
-        compile_file(src_file)
-        print(f"Compiled: {src_file.name}")
 
 
 if __name__ == "__main__":
-    main()
+  main()
