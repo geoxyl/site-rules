@@ -1,0 +1,76 @@
+# ==============================================================================
+# 01 (Optional Fast-Path). High-Frequency China Domains
+# Included ONLY in dist/shadowrocket-full.conf (omitted from pruned & PassWall 2)
+# ==============================================================================
+
+# WeChat / Tencent
+qq.com
+wechat.com
+weixin.com
+qpic.cn
+qlogo.cn
+gtimg.com
+myqcloud.com
+tenpay.com
+servicewechat.com
+wechatpay.cn
+weixinbridge.com
+
+# Alipay / Taobao / Alibaba
+alipay.com
+alipayobjects.com
+taobao.com
+tmall.com
+alibaba.com
+alicdn.com
+aliyuncs.com
+aliyun.com
+mmstat.com
+autonavi.com
+amap.com
+
+# JD & Pinduoduo
+jd.com
+360buyimg.com
+jdpay.com
+pinduoduo.com
+yangkeduo.com
+pddpic.com
+
+# Douyin / ByteDance & Bilibili
+douyin.com
+douyinvod.com
+douyinpic.com
+byteimg.com
+bytedance.com
+snssdk.com
+bilibili.com
+hdslb.com
+bilivideo.com
+
+# Netease
+126.net
+127.net
+163.com
+
+# Daily Essentials (Xiaohongshu, Meituan, Didi, Baidu, Weibo, Zhihu)
+xiaohongshu.com
+xhscdn.com
+meituan.com
+dianping.com
+didiglobal.com
+baidu.com
+bdstatic.com
+weibo.com
+weibocdn.com
+sina.com
+sinaimg.cn
+zhihu.com
+zhimg.com
+manmanbuy.com
+eastmoney.com
+
+# Corporates (already covered by Loyalsoldier direct.txt / geosite:cn)
+cmhk.com
+coremail.cn
+sinotrans.com
