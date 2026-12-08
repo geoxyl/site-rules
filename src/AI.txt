@@ -1,4 +1,0 @@
-geosite:category-ai-!cn
-geosite:apple-intelligence
-geosite:google-gemini
-domain:kimi.ai
