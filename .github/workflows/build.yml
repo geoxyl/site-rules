@@ -1,10 +1,13 @@
-name: Build Proxy Rules
+name: Build Proxy Shunt Rules
 
 on:
   push:
+    branches: [ main ]
     paths:
-      - "src/**"
-      - "scripts/**"
+      - 'src/**'
+      - 'templates/**'
+      - 'scripts/**'
+      - '.github/workflows/build.yml'
   workflow_dispatch:
 
 permissions:
@@ -14,19 +17,25 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v7
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
-          python-version: "3.13"
+          python-version: '3.12'
 
-      - name: Compile rule sets
-        run: python scripts/build.py
+      - name: Compile Shadowrocket & PassWall 2 rules
+        run: python3 scripts/build.py
 
-      - name: Commit compiled rules
+      - name: Commit updated dist/ artifacts
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add dist/
-          git diff --staged --quiet || git commit -m "chore: update compiled rules"
-          git push
+          if git diff --cached --quiet; then
+            echo "No changes in dist/, skipping commit."
+          else
+            git commit -m "chore(dist): rebuild Shadowrocket & PassWall 2 rules [skip ci]"
+            git push
+          fi
