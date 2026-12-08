@@ -17,13 +17,6 @@ domain:plex.direct
 domain:plex.tv
 domain:plex.bz
 domain:plexapp.com
-domain:air-matters.com
-domain:air-matters.co
-domain:air-matters.io
-domain:eudic.net
-domain:fuwaihospital.org
-domain:cm-worklink.com
-domain:cmft.com
 domain:tpeaseenergy.com'
 uci set passwall2.SR_1_Direct.ip_list='192.168.0.0/16
 10.0.0.0/8
