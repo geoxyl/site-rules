@@ -3,7 +3,7 @@
 Unified Proxy Rule Compiler
 Reads shared policy intent from src/*.txt + platform templates from templates/
 and compiles:
-  - dist/shadowrocket-pruned.conf
+  - dist/shadowrocket-lean.conf
   - dist/shadowrocket-full.conf
   - dist/passwall2/apply_pw2_shunt.sh
   - dist/passwall2/shunt_rules_readable.txt
@@ -112,7 +112,7 @@ def format_sr_entries(entries: List[Tuple[str, str]], policy: str) -> List[str]:
 
 
 def build_shadowrocket(include_fastpath: bool) -> str:
-    variant = "Full / Fast-Path" if include_fastpath else "Pruned / Lean"
+    variant = "Full / Fast-Path" if include_fastpath else "Lean"
     general = (TEMPLATE_DIR / "shadowrocket_general.conf").read_text(encoding="utf-8").strip()
 
     seen: Set[Tuple[str, str]] = set()
@@ -206,7 +206,7 @@ def split_pw2_entries(entries: List[Tuple[str, str]]) -> Tuple[List[str], List[s
 
 def build_passwall2() -> Tuple[str, str]:
     """
-    Build PassWall 2 rules (always pruned — Xray-core geosite.dat is compiled
+    Build PassWall 2 rules (always lean — Xray-core geosite.dat is compiled
     binary lookup and does not need manual fast-path lists).
     Returns (uci_shell_script, readable_text).
     """
@@ -336,11 +336,11 @@ def main() -> int:
     DIST_DIR.mkdir(parents=True, exist_ok=True)
     PW2_DIST_DIR.mkdir(parents=True, exist_ok=True)
 
-    sr_pruned = build_shadowrocket(include_fastpath=False)
+    sr_lean = build_shadowrocket(include_fastpath=False)
     sr_full = build_shadowrocket(include_fastpath=True)
     pw2_uci, pw2_txt = build_passwall2()
 
-    (DIST_DIR / "shadowrocket-pruned.conf").write_text(sr_pruned, encoding="utf-8", newline="\n")
+    (DIST_DIR / "shadowrocket-lean.conf").write_text(sr_lean, encoding="utf-8", newline="\n")
     (DIST_DIR / "shadowrocket-full.conf").write_text(sr_full, encoding="utf-8", newline="\n")
 
     uci_path = PW2_DIST_DIR / "apply_pw2_shunt.sh"
@@ -351,8 +351,8 @@ def main() -> int:
     (PW2_DIST_DIR / "manifest.sha256").write_text(f"{sha256}  apply_pw2_shunt.sh\n", encoding="utf-8", newline="\n")
 
     print("Build succeeded:")
-    print(f"  - dist/shadowrocket-pruned.conf ({len(sr_pruned.splitlines())} lines)")
-    print(f"  - dist/shadowrocket-full.conf   ({len(sr_full.splitlines())} lines)")
+    print(f"  - dist/shadowrocket-lean.conf ({len(sr_lean.splitlines())} lines)")
+    print(f"  - dist/shadowrocket-full.conf ({len(sr_full.splitlines())} lines)")
     print(f"  - dist/passwall2/apply_pw2_shunt.sh (sha256: {sha256[:12]}...)")
     print("  - dist/passwall2/shunt_rules_readable.txt")
     return 0
