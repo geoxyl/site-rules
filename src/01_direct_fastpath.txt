@@ -69,9 +69,3 @@ zhihu.com
 zhimg.com
 manmanbuy.com
 eastmoney.com
-
-# Corporates (already covered by Loyalsoldier direct.txt / geosite:cn)
-cmhk.com
-coremail.cn
-sinotrans.com
-tpeaseenergy.com
