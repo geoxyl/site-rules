@@ -22,9 +22,6 @@ plex.tv
 plex.bz
 plexapp.com
 
-# Custom & Niche China Non-.cn Domains (not guaranteed in geosite:cn / direct.txt)
-tpeaseenergy.com
-
 # LAN & Private IP Ranges
 192.168.0.0/16
 10.0.0.0/8
