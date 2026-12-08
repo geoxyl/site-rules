@@ -1,0 +1,80 @@
+# ==============================================================================
+# 04 (Optional Fast-Path). Global Services
+# Included ONLY in dist/shadowrocket-full.conf
+# ==============================================================================
+
+# Google & YouTube
+googleusercontent.com
+gmail.com
+ggpht.com
+youtube.com
+googlevideo.com
+ytimg.com
+youtu.be
+
+# LastPass
+lastpass.com
+lastpass.eu
+lputil.com
+
+# Social Media & Messaging
+x.com
+twitter.com
+twimg.com
+t.co
+reddit.com
+redd.it
+telegram.org
+t.me
+whatsapp.com
+whatsapp.net
+discord.com
+discord.gg
+discordapp.com
+discordapp.net
+
+# Meta (auto-deduplicated if uncommented in 02_static_ai_news.txt)
+facebook.com
+fb.com
+fbcdn.net
+fbsbx.com
+meta.com
+instagram.com
+cdninstagram.com
+threads.net
+
+# Cloud Storage
+dropbox.com
+dropboxstatic.com
+dropboxusercontent.com
+box.com
+sync.com
+pcloud.com
+
+# Mytuner Radio
+mytuner-radio.net
+mytuner.mobi
+streamtheworld.com
+
+# SeekingAlpha
+seekingalpha.com
+sail-track.com
+px-cloud.net
+singular.net
+
+# Schwab
+schwab.com
+glance.net
+omtrdc.net
+adobedtm.com
+demdex.net
+
+# DayOne & Jefit
+dayone.me
+dayoneapp.com
+jefit.com
+
+# Others
+ultramobile.com
+revenuecat.com
+us.sentry.io

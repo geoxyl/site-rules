@@ -1,0 +1,14 @@
+# ==============================================================================
+# 02 (Optional Fast-Path). US AI Services
+# Included ONLY in dist/shadowrocket-full.conf
+# ==============================================================================
+
+openai.com
+chatgpt.com
+oaistatic.com
+oaiusercontent.com
+anthropic.com
+claude.ai
+perplexity.ai
+x.ai
+grok.com

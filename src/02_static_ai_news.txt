@@ -1,0 +1,64 @@
+# ==============================================================================
+# 02. [STATIC] Apple News, Apple Intelligence Overrides & US AI
+# Note: geosite:apple-intelligence & geosite:category-ai-!cn are added
+# automatically by scripts/build.py for both Shadowrocket and PassWall 2.
+# ==============================================================================
+
+# Apple News Region & Location Services Defaults Check
+apple.news
+full:gspe1-ssl.ls.apple.com
+full:gspe21-ssl.ls.apple.com
+full:gspe35-ssl.ls.apple.com
+full:configuration.ls.apple.com
+full:apple.comscoreresearch.com
+
+# Core Apple News Endpoints
+full:news-edge.apple.com
+full:news-events.apple.com
+full:news-client.apple.com
+full:news-client-search.apple.com
+full:news-assets.apple.com
+full:news-todayconfig-edge.apple.com
+full:news-sports-events.apple.com
+full:news-app-events.apple.com
+full:newsletter-edge.apple.com
+full:news-record-edge.apple.com
+full:news.iadsdk.apple.com
+news.apple-dns.net
+
+# Feed & CloudKit Content
+full:gateway.icloud.com
+full:cvws.icloud-content.com
+full:api.apple-cloudkit.com
+full:configuration.apple.com
+
+# Google AI Overrides (ensures these stay on STATIC above google.com -> PROXY)
+gemini.google.com
+aistudio.google.com
+notebooklm.google.com
+
+# ------------------------------------------------------------------------------
+# Optional STATIC Override: Meta
+# Uncomment to move Meta back to STATIC on BOTH Shadowrocket and PassWall 2.
+# (build.py automatically deduplicates these from lower PROXY sections.)
+# ------------------------------------------------------------------------------
+# facebook.com
+# fb.com
+# fbcdn.net
+# fbsbx.com
+# meta.com
+# instagram.com
+# cdninstagram.com
+# threads.net
+
+# ------------------------------------------------------------------------------
+# Optional STATIC Override: Google Voice
+# Uncomment to move Google Voice back to STATIC on BOTH Shadowrocket and PassWall 2.
+# (build.py automatically deduplicates telephony.goog & CIDRs from Section 4.)
+# ------------------------------------------------------------------------------
+# full:voice.google.com
+# full:lens.l.google.com
+# full:stun.l.google.com
+# telephony.goog
+# 74.125.39.0/24
+# 74.125.250.129/32

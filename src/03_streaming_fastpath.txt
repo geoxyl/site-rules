@@ -1,0 +1,9 @@
+# ==============================================================================
+# 03 (Optional Fast-Path). Netflix Core Domains
+# Included ONLY in dist/shadowrocket-full.conf
+# ==============================================================================
+
+netflix.com
+nflxvideo.net
+nflxso.net
+nflximg.net

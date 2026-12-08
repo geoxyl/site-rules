@@ -1,0 +1,68 @@
+# ==============================================================================
+# 04. [PROXY] Mandatory Pre-CN Overrides & Raw-IP Rules
+# Sits above geosite:cn / direct.txt so dual-market & global services stay PROXY.
+# ==============================================================================
+
+# Apple & iCloud Global Override (keeps *.apple.com & *.icloud.com out of CN; *.com.cn stays DIRECT)
+apple.com
+icloud.com
+icloud-content.com
+
+# Dual-Market Override
+kimi.ai
+
+# Google & AMP Pre-CN Overrides (covers voice/lens/stun.l.google.com unless uncommented in 02)
+google.com
+googleapis.com
+gstatic.com
+ampproject.org
+ampproject.net
+ampproject.com
+g.co
+goo.gl
+
+# Google Voice VoIP & STUN Raw IPs (auto-deduplicated if uncommented in 02_static_ai_news.txt)
+telephony.goog
+74.125.39.0/24
+74.125.250.129/32
+
+# GitHub & Azure Blob Pre-CN Overrides
+github.com
+githubusercontent.com
+githubassets.com
+github.io
+githubapp.com
+github.dev
+githubstatus.com
+ghcr.io
+octocaptcha.com
+blob.core.windows.net
+
+# Microsoft Accounts, Outlook & Bing Pre-CN Overrides
+outlook.com
+hotmail.com
+live.com
+live.net
+office365.com
+office.com
+office.net
+microsoftonline.com
+msauth.net
+msftauth.net
+bing.com
+bingapis.com
+
+# LinkedIn Pre-CN Override
+linkedin.com
+
+# Telegram Raw IP Ranges (bypasses GeoIP lookup for direct DC IP connections)
+91.105.192.0/23
+91.108.4.0/22
+91.108.8.0/22
+91.108.12.0/22
+91.108.16.0/22
+91.108.20.0/22
+91.108.56.0/22
+95.161.76.0/24
+149.154.160.0/20
+185.76.151.0/24

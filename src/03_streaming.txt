@@ -1,0 +1,14 @@
+# ==============================================================================
+# 03. [STREAMING] Strict Geo-IP Streaming (Custom Additions)
+# Note: netflix, disney, hulu, hbo, primevideo lists are added automatically
+# by scripts/build.py for both Shadowrocket and PassWall 2.
+# ==============================================================================
+
+# Peacock
+peacocktv.com
+nbcuni.com
+
+# Paramount+
+paramountplus.com
+pplusstatic.com
+cbsivideo.com

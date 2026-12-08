@@ -1,0 +1,40 @@
+# ==============================================================================
+# 01. [DIRECT] Mandatory Local, Apple System, Plex & Niche China Overrides
+# Syntax:
+#   example.com        -> suffix match (DOMAIN-SUFFIX / domain:)
+#   full:a.example.com -> exact host match (DOMAIN / full:)
+#   192.168.0.0/16     -> IP CIDR (IP-CIDR,...,no-resolve / ip_list)
+# ==============================================================================
+
+# Apple System Local Endpoints & Push Notifications (must sit above apple.com,PROXY)
+full:gs-loc-cn.apple.com
+full:captive.apple.com
+push.apple.com
+push-apple.com.akadns.net
+apple.cn
+
+# Tesla China
+tesla.cn
+
+# Plex Media Server
+plex.direct
+plex.tv
+plex.bz
+plexapp.com
+
+# Custom & Niche China Non-.cn Domains (not guaranteed in geosite:cn / direct.txt)
+air-matters.com
+air-matters.co
+air-matters.io
+eudic.net
+fuwaihospital.org
+cm-worklink.com
+cmft.com
+tpeaseenergy.com
+
+# LAN & Private IP Ranges
+192.168.0.0/16
+10.0.0.0/8
+172.16.0.0/12
+100.64.0.0/10
+127.0.0.0/8
