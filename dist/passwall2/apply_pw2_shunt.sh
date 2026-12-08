@@ -16,8 +16,7 @@ domain:tesla.cn
 domain:plex.direct
 domain:plex.tv
 domain:plex.bz
-domain:plexapp.com
-domain:tpeaseenergy.com'
+domain:plexapp.com'
 uci set passwall2.SR_1_Direct.ip_list='192.168.0.0/16
 10.0.0.0/8
 172.16.0.0/12
