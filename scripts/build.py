@@ -1,177 +1,362 @@
 #!/usr/bin/env python3
 """
-Unified Proxy Rules Compiler
-- Scans all src/*.txt files (including apple-news.txt, direct.txt, ai_static.txt, etc.)
-- Keeps compact geosite:/geoip: tags for PassWall 2 (dist/passwall2/*.txt)
-- Expands geosite:/geoip: tags into real domain/CIDR rules for Shadowrocket (dist/shadowrocket/*.list)
+Unified Proxy Rule Compiler
+Reads shared policy intent from src/*.txt + platform templates from templates/
+and compiles:
+  - dist/shadowrocket-pruned.conf
+  - dist/shadowrocket-full.conf
+  - dist/passwall2/apply_pw2_shunt.sh
+  - dist/passwall2/shunt_rules_readable.txt
+  - dist/passwall2/manifest.sha256
 """
 
-from datetime import datetime, timezone
+from __future__ import annotations
+
+import hashlib
 import ipaddress
+import re
+import sys
 from pathlib import Path
-import urllib.error
-import urllib.request
+from typing import List, Set, Tuple
 
-ROOT_DIR = Path(__file__).resolve().parent.parent
-SRC_DIR = ROOT_DIR / "src"
-SR_OUT_DIR = ROOT_DIR / "dist" / "shadowrocket"
-PW2_OUT_DIR = ROOT_DIR / "dist" / "passwall2"
+ROOT = Path(__file__).resolve().parent.parent
+SRC_DIR = ROOT / "src"
+TEMPLATE_DIR = ROOT / "templates"
+DIST_DIR = ROOT / "dist"
+PW2_DIST_DIR = DIST_DIR / "passwall2"
 
-# Upstream mirror of Loyalsoldier/v2ray-rules-dat in plain-text .list format
-UPSTREAM_BASE = "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo"
-_UPSTREAM_CACHE: dict[str, list[str]] = {}
+DOMAIN_RE = re.compile(r"^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$")
 
+# Upstream rule-sets mapped cleanly per platform
+STATIC_GEOSITES = [
+    ("apple-intelligence", "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/apple-intelligence.list"),
+    ("category-ai-!cn", "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/category-ai-!cn.list"),
+]
 
-def fetch_upstream_tag(kind: str, tag: str) -> list[str]:
-  """Fetch and convert a geosite or geoip tag into Shadowrocket rule lines."""
-  cache_key = f"{kind}:{tag}"
-  if cache_key in _UPSTREAM_CACHE:
-    return _UPSTREAM_CACHE[cache_key]
+STREAMING_GEOSITES = [
+    ("netflix", "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/netflix.list"),
+    ("disney", "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/disney.list"),
+    ("hulu", "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/hulu.list"),
+    ("hbo", "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/hbo.list"),
+    ("primevideo", "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/primevideo.list"),
+]
 
-  url = f"{UPSTREAM_BASE}/{kind}/{tag}.list"
-  converted: list[str] = []
-
-  try:
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(req, timeout=20) as resp:
-      lines = resp.read().decode("utf-8").splitlines()
-  except (urllib.error.URLError, TimeoutError) as exc:
-    print(f"  [WARN] Failed to fetch {url}: {exc}")
-    _UPSTREAM_CACHE[cache_key] = []
-    return []
-
-  for raw in lines:
-    item = raw.strip()
-    if not item or item.startswith("#"):
-      continue
-
-    if kind == "geosite":
-      if item.startswith("+."):
-        converted.append(f"DOMAIN-SUFFIX,{item[2:]}")
-      elif item.startswith("regexp:"):
-        # Shadowrocket supports URL-REGEX; skip domain-only regexes if incompatible
-        continue
-      else:
-        converted.append(f"DOMAIN,{item}")
-
-    elif kind == "geoip":
-      valid, version = is_ip_cidr(item)
-      if valid:
-        prefix = "IP-CIDR6" if version == 6 else "IP-CIDR"
-        converted.append(f"{prefix},{item},no-resolve")
-
-  _UPSTREAM_CACHE[cache_key] = converted
-  return converted
+LOYALSOLDIER_DIRECT_URL = "https://raw.githubusercontent.com/Loyalsoldier/surge-rules/release/direct.txt"
+LOYALSOLDIER_PROXY_URL = "https://raw.githubusercontent.com/Loyalsoldier/surge-rules/release/proxy.txt"
 
 
-def is_ip_cidr(value: str) -> tuple[bool, int]:
-  try:
-    net = ipaddress.ip_network(value, strict=False)
-    return True, net.version
-  except ValueError:
-    return False, 0
+def parse_src_file(filename: str) -> List[Tuple[str, str]]:
+    """
+    Parse a src/*.txt file into a list of (kind, value) tuples:
+      ('full', 'voice.google.com')
+      ('domain', 'apple.com')
+      ('cidr', '192.168.0.0/16')
+    Raises ValueError on malformed lines so GitHub Actions fails fast.
+    """
+    path = SRC_DIR / filename
+    if not path.exists():
+        raise FileNotFoundError(f"Missing source file: {path}")
+
+    entries: List[Tuple[str, str]] = []
+    for lineno, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+        line = raw.split("#", 1)[0].strip()
+        if not line:
+            continue
+
+        if line.startswith("full:"):
+            host = line[5:].strip().lower()
+            if not DOMAIN_RE.match(host):
+                raise ValueError(f"{filename}:{lineno}: Invalid exact host '{line}'")
+            entries.append(("full", host))
+            continue
+
+        # Check IP / CIDR first
+        try:
+            net = ipaddress.ip_network(line, strict=False)
+            entries.append(("cidr", str(net)))
+            continue
+        except ValueError:
+            pass
+
+        domain = line.lower()
+        if domain.startswith("domain:"):
+            domain = domain[7:].strip()
+        if not DOMAIN_RE.match(domain):
+            raise ValueError(f"{filename}:{lineno}: Invalid domain or CIDR '{line}'")
+        entries.append(("domain", domain))
+
+    return entries
 
 
-def parse_line(raw_line: str) -> tuple[list[str], str | None]:
-  """Return (list_of_shadowrocket_rules, passwall2_rule)."""
-  line = raw_line.split("#", 1)[0].strip()
-  if not line:
-    return [], None
-
-  # 1. Expand geosite:<tag> for Shadowrocket; keep raw tag for PassWall 2
-  if line.startswith("geosite:"):
-    tag = line.split(":", 1)[1].strip()
-    return fetch_upstream_tag("geosite", tag), line
-
-  # 2. Expand geoip:<tag> for Shadowrocket; keep raw tag for PassWall 2
-  if line.startswith("geoip:"):
-    tag = line.split(":", 1)[1].strip()
-    return fetch_upstream_tag("geoip", tag), line
-
-  # 3. Exact domain: full:example.com
-  if line.startswith("full:"):
-    domain = line[5:].strip().lower()
-    return [f"DOMAIN,{domain}"], f"full:{domain}"
-
-  # 4. Keyword: keyword:example
-  if line.startswith("keyword:"):
-    kw = line[8:].strip().lower()
-    return [f"DOMAIN-KEYWORD,{kw}"], f"keyword:{kw}"
-
-  # 5. Regex: regexp:... (PassWall 2 only)
-  if line.startswith("regexp:"):
-    return [], line
-
-  # 6. Domain suffix: domain:example.com
-  if line.startswith("domain:"):
-    domain = line[7:].strip().lower()
-    return [f"DOMAIN-SUFFIX,{domain}"], f"domain:{domain}"
-
-  # 7. IP / CIDR
-  valid_ip, version = is_ip_cidr(line)
-  if valid_ip:
-    sr_prefix = "IP-CIDR6" if version == 6 else "IP-CIDR"
-    normalized = str(ipaddress.ip_network(line, strict=False))
-    return [f"{sr_prefix},{normalized},no-resolve"], normalized
-
-  # 8. Bare domain fallback (e.g., news-edge.apple.com or example.com)
-  domain = line.lstrip(".").lower()
-  return [f"DOMAIN-SUFFIX,{domain}"], f"domain:{domain}"
+def dedupe_against(entries: List[Tuple[str, str]], seen: Set[Tuple[str, str]]) -> List[Tuple[str, str]]:
+    """Keep order, remove duplicates already claimed by higher-priority rules."""
+    result: List[Tuple[str, str]] = []
+    for item in entries:
+        if item not in seen:
+            seen.add(item)
+            result.append(item)
+    return result
 
 
-def compile_file(src_file: Path, timestamp: str) -> tuple[int, int]:
-  name = src_file.stem
-  sr_rules: list[str] = []
-  pw2_rules: list[str] = []
-  seen_sr: set[str] = set()
-  seen_pw2: set[str] = set()
-
-  for raw_line in src_file.read_text(encoding="utf-8").splitlines():
-    sr_list, pw2_rule = parse_line(raw_line)
-    for sr_rule in sr_list:
-      if sr_rule not in seen_sr:
-        seen_sr.add(sr_rule)
-        sr_rules.append(sr_rule)
-    if pw2_rule and pw2_rule not in seen_pw2:
-      seen_pw2.add(pw2_rule)
-      pw2_rules.append(pw2_rule)
-
-  header = [
-      f"# Generated by scripts/build.py | Source: src/{src_file.name}",
-      f"# Updated (UTC): {timestamp}",
-      "",
-  ]
-
-  (SR_OUT_DIR / f"{name}.list").write_text(
-      "\n".join(header + sr_rules) + "\n", encoding="utf-8"
-  )
-  (PW2_OUT_DIR / f"{name}.txt").write_text(
-      "\n".join(header + pw2_rules) + "\n", encoding="utf-8"
-  )
-
-  return len(sr_rules), len(pw2_rules)
+def format_sr_entries(entries: List[Tuple[str, str]], policy: str) -> List[str]:
+    lines: List[str] = []
+    for kind, val in entries:
+        if kind == "full":
+            lines.append(f"DOMAIN,{val},{policy}")
+        elif kind == "domain":
+            lines.append(f"DOMAIN-SUFFIX,{val},{policy}")
+        elif kind == "cidr":
+            ip_type = "IP-CIDR6" if ":" in val else "IP-CIDR"
+            lines.append(f"{ip_type},{val},{policy},no-resolve")
+    return lines
 
 
-def main() -> None:
-  SRC_DIR.mkdir(parents=True, exist_ok=True)
-  SR_OUT_DIR.mkdir(parents=True, exist_ok=True)
-  PW2_OUT_DIR.mkdir(parents=True, exist_ok=True)
+def build_shadowrocket(include_fastpath: bool) -> str:
+    variant = "Full / Fast-Path" if include_fastpath else "Pruned / Lean"
+    general = (TEMPLATE_DIR / "shadowrocket_general.conf").read_text(encoding="utf-8").strip()
 
-  src_files = sorted(SRC_DIR.glob("*.txt"))
-  if not src_files:
-    print("No .txt files found in src/")
-    return
+    seen: Set[Tuple[str, str]] = set()
 
-  timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
-  print(f"Building proxy rules at {timestamp} UTC...")
+    # Load and deduplicate top-to-bottom by priority
+    s1 = parse_src_file("01_direct_overrides.txt")
+    if include_fastpath:
+        s1 += parse_src_file("01_direct_fastpath.txt")
+    s1 = dedupe_against(s1, seen)
 
-  for src_file in src_files:
-    sr_count, pw2_count = compile_file(src_file, timestamp)
-    print(
-        f"  - {src_file.name} -> {sr_count} Shadowrocket rules, {pw2_count}"
-        " PassWall 2 rules"
-    )
+    s2 = parse_src_file("02_static_ai_news.txt")
+    if include_fastpath:
+        s2 += parse_src_file("02_static_fastpath.txt")
+    s2 = dedupe_against(s2, seen)
+
+    s3 = parse_src_file("03_streaming.txt")
+    if include_fastpath:
+        s3 += parse_src_file("03_streaming_fastpath.txt")
+    s3 = dedupe_against(s3, seen)
+
+    s4 = parse_src_file("04_proxy_overrides.txt")
+    if include_fastpath:
+        s4 += parse_src_file("04_proxy_fastpath.txt")
+    s4 = dedupe_against(s4, seen)
+
+    out: List[str] = [
+        "# AUTO-GENERATED BY scripts/build.py — DO NOT EDIT DIRECTLY",
+        f"# Shadowrocket Unified Whitelist Configuration ({variant})",
+        general,
+        "",
+        "[Rule]",
+        "# ==============================================================================",
+        "# 1. [DIRECT] LAN, PLEX, APPLE SYSTEM & CHINA OVERRIDES",
+        "# ==============================================================================",
+        *format_sr_entries(s1, "DIRECT"),
+        "",
+        "# ==============================================================================",
+        "# 2. [STATIC] APPLE NEWS, APPLE INTELLIGENCE & US AI SERVICES",
+        "# ==============================================================================",
+        *format_sr_entries(s2, "STATIC"),
+        *[f"RULE-SET,{url},STATIC" for _, url in STATIC_GEOSITES],
+        "",
+        "# ==============================================================================",
+        "# 3. [STREAMING] STRICT GEO-IP STREAMING",
+        "# ==============================================================================",
+        *format_sr_entries(s3, "STREAMING"),
+        *[f"RULE-SET,{url},STREAMING" for _, url in STREAMING_GEOSITES],
+        "",
+        "# ==============================================================================",
+        "# 4. [PROXY] PRE-CN OVERRIDES & RAW-IP RULES",
+        "# ==============================================================================",
+        *format_sr_entries(s4, "PROXY"),
+        "",
+        "# ==============================================================================",
+        "# 5. [DIRECT] CHINA DOMAIN FALLBACK (geosite:cn)",
+        "# ==============================================================================",
+        f"DOMAIN-SET,{LOYALSOLDIER_DIRECT_URL},DIRECT",
+        "",
+        "# ==============================================================================",
+        "# 6. [PROXY] GENERAL OVERSEAS DOMAINS (geosite:geolocation-!cn)",
+        "# ==============================================================================",
+        f"DOMAIN-SET,{LOYALSOLDIER_PROXY_URL},PROXY",
+        "",
+        "# ==============================================================================",
+        "# 7. [DIRECT] PRIVATE & CHINA GEOIP FALLBACK (Loyalsoldier Country-only-cn-private.mmdb)",
+        "# ==============================================================================",
+        "GEOIP,PRIVATE,DIRECT",
+        "GEOIP,CN,DIRECT",
+        "",
+        "# ==============================================================================",
+        "# 8. [PROXY] WHITELIST FALLBACK",
+        "# ==============================================================================",
+        "FINAL,PROXY,dns-failed",
+        "",
+    ]
+    return "\n".join(out)
+
+
+def split_pw2_entries(entries: List[Tuple[str, str]]) -> Tuple[List[str], List[str]]:
+    domains: List[str] = []
+    ips: List[str] = []
+    for kind, val in entries:
+        if kind == "full":
+            domains.append(f"full:{val}")
+        elif kind == "domain":
+            domains.append(f"domain:{val}")
+        elif kind == "cidr":
+            ips.append(val)
+    return domains, ips
+
+
+def build_passwall2() -> Tuple[str, str]:
+    """
+    Build PassWall 2 rules (always pruned — Xray-core geosite.dat is compiled
+    binary lookup and does not need manual fast-path lists).
+    Returns (uci_shell_script, readable_text).
+    """
+    seen: Set[Tuple[str, str]] = set()
+    s1 = dedupe_against(parse_src_file("01_direct_overrides.txt"), seen)
+    s2 = dedupe_against(parse_src_file("02_static_ai_news.txt"), seen)
+    s3 = dedupe_against(parse_src_file("03_streaming.txt"), seen)
+    s4 = dedupe_against(parse_src_file("04_proxy_overrides.txt"), seen)
+
+    d1, i1 = split_pw2_entries(s1)
+    d2, i2 = split_pw2_entries(s2)
+    d2.extend([f"geosite:{tag}" for tag, _ in STATIC_GEOSITES])
+
+    d3, i3 = split_pw2_entries(s3)
+    d3.extend([f"geosite:{tag}" for tag, _ in STREAMING_GEOSITES])
+
+    d4, i4 = split_pw2_entries(s4)
+
+    rules = [
+        {
+            "id": "SR_1_Direct",
+            "remarks": "1_DIRECT_Overrides",
+            "target": "Direct (_direct)",
+            "domains": d1,
+            "ips": i1,
+        },
+        {
+            "id": "SR_2_Static",
+            "remarks": "2_STATIC_AI_News",
+            "target": "STATIC node",
+            "domains": d2,
+            "ips": i2,
+        },
+        {
+            "id": "SR_3_Streaming",
+            "remarks": "3_STREAMING_GeoIP",
+            "target": "STREAMING node",
+            "domains": d3,
+            "ips": i3,
+        },
+        {
+            "id": "SR_4_Proxy",
+            "remarks": "4_PROXY_Overrides",
+            "target": "PROXY / Default node",
+            "domains": d4,
+            "ips": i4,
+        },
+        {
+            "id": "SR_5_CN_Direct",
+            "remarks": "5_DIRECT_CN_Geosite",
+            "target": "Direct (_direct)",
+            "domains": ["geosite:cn"],
+            "ips": [],
+        },
+        {
+            "id": "SR_6_Overseas_Proxy",
+            "remarks": "6_PROXY_Overseas_Geosite",
+            "target": "PROXY / Default node",
+            "domains": ["geosite:geolocation-!cn"],
+            "ips": [],
+        },
+        {
+            "id": "SR_7_CN_GeoIP",
+            "remarks": "7_DIRECT_CN_GeoIP",
+            "target": "Direct (_direct)",
+            "domains": [],
+            "ips": ["geoip:private", "geoip:cn"],
+        },
+    ]
+
+    # 1) OpenWrt UCI shell script (POSIX / BusyBox ash safe)
+    sh_lines: List[str] = [
+        "#!/bin/sh",
+        "# AUTO-GENERATED BY scripts/build.py — DO NOT EDIT DIRECTLY",
+        "# Applies all 7 PassWall 2 shunt_rules to /etc/config/passwall2 via UCI.",
+        "# Existing node bindings in your Shunt node remain intact once mapped to these IDs.",
+        "set -e",
+        "",
+    ]
+
+    for r in rules:
+        rid = r["id"]
+        sh_lines.append(f"# {r['remarks']} -> Bind to: {r['target']}")
+        sh_lines.append(f"uci set passwall2.{rid}=shunt_rules")
+        sh_lines.append(f"uci set passwall2.{rid}.remarks='{r['remarks']}'")
+        if r["domains"]:
+            joined_d = "\n".join(r["domains"])
+            sh_lines.append(f"uci set passwall2.{rid}.domain_list='{joined_d}'")
+        else:
+            sh_lines.append(f"uci -q delete passwall2.{rid}.domain_list || true")
+
+        if r["ips"]:
+            joined_i = "\n".join(r["ips"])
+            sh_lines.append(f"uci set passwall2.{rid}.ip_list='{joined_i}'")
+        else:
+            sh_lines.append(f"uci -q delete passwall2.{rid}.ip_list || true")
+        sh_lines.append("")
+
+    sh_lines.extend([
+        "uci commit passwall2",
+        "/etc/init.d/passwall2 restart",
+        "echo '[pw2-sync] PassWall 2 shunt rules applied and service restarted.'",
+        "",
+    ])
+
+    # 2) Human-readable reference file
+    txt_lines: List[str] = [
+        "# AUTO-GENERATED BY scripts/build.py — DO NOT EDIT DIRECTLY",
+        "# PassWall 2 Shunt Rules (Human-Readable LuCI Reference)",
+        "# Routing Strategy: IPIfNonMatch | Default Fallback: PROXY",
+        "",
+    ]
+    for r in rules:
+        txt_lines.append("=" * 78)
+        txt_lines.append(f"ID: {r['id']}  |  Remarks: {r['remarks']}  |  Target: {r['target']}")
+        txt_lines.append("=" * 78)
+        txt_lines.append("--- Domain List ---")
+        txt_lines.extend(r["domains"] if r["domains"] else ["(empty)"])
+        txt_lines.append("--- IP List ---")
+        txt_lines.extend(r["ips"] if r["ips"] else ["(empty)"])
+        txt_lines.append("")
+
+    return "\n".join(sh_lines), "\n".join(txt_lines)
+
+
+def main() -> int:
+    DIST_DIR.mkdir(parents=True, exist_ok=True)
+    PW2_DIST_DIR.mkdir(parents=True, exist_ok=True)
+
+    sr_pruned = build_shadowrocket(include_fastpath=False)
+    sr_full = build_shadowrocket(include_fastpath=True)
+    pw2_uci, pw2_txt = build_passwall2()
+
+    (DIST_DIR / "shadowrocket-pruned.conf").write_text(sr_pruned, encoding="utf-8", newline="\n")
+    (DIST_DIR / "shadowrocket-full.conf").write_text(sr_full, encoding="utf-8", newline="\n")
+
+    uci_path = PW2_DIST_DIR / "apply_pw2_shunt.sh"
+    uci_path.write_text(pw2_uci, encoding="utf-8", newline="\n")
+    (PW2_DIST_DIR / "shunt_rules_readable.txt").write_text(pw2_txt, encoding="utf-8", newline="\n")
+
+    sha256 = hashlib.sha256(uci_path.read_bytes()).hexdigest()
+    (PW2_DIST_DIR / "manifest.sha256").write_text(f"{sha256}  apply_pw2_shunt.sh\n", encoding="utf-8", newline="\n")
+
+    print("Build succeeded:")
+    print(f"  - dist/shadowrocket-pruned.conf ({len(sr_pruned.splitlines())} lines)")
+    print(f"  - dist/shadowrocket-full.conf   ({len(sr_full.splitlines())} lines)")
+    print(f"  - dist/passwall2/apply_pw2_shunt.sh (sha256: {sha256[:12]}...)")
+    print("  - dist/passwall2/shunt_rules_readable.txt")
+    return 0
 
 
 if __name__ == "__main__":
-  main()
+    sys.exit(main())
