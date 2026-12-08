@@ -23,13 +23,6 @@ plex.bz
 plexapp.com
 
 # Custom & Niche China Non-.cn Domains (not guaranteed in geosite:cn / direct.txt)
-air-matters.com
-air-matters.co
-air-matters.io
-eudic.net
-fuwaihospital.org
-cm-worklink.com
-cmft.com
 tpeaseenergy.com
 
 # LAN & Private IP Ranges
