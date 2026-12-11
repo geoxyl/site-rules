@@ -8,10 +8,9 @@
 # ==============================================================================
 set -e
 
-# Change REPO if your GitHub username/repository name differs
-REPO="geoxyl/shunt-rules"
+REPO="geoxyl/site-rules"
 BRANCH="main"
-BASE_URL="https://raw.githubusercontent.com/${REPO}/${BRANCH}/dist/passwall2"
+BASE_URL="https://raw.githubusercontent.com/${REPO}/refs/heads/${BRANCH}/dist/passwall2"
 
 # Optional: set a mirror prefix if raw.githubusercontent.com is blocked during bootstrap
 # Example: MIRROR="" (leave empty if PassWall 2 already proxies GitHub)
@@ -33,11 +32,20 @@ fetch() {
     url="${MIRROR}${1}"
     out="$2"
     if command -v curl >/dev/null 2>&1; then
-        curl -fsSL --connect-timeout 15 --max-time 45 "$url" -o "$out"
+        if ! curl -fsSL --connect-timeout 15 --max-time 45 "$url" -o "$out"; then
+            logger -t "$LOG_TAG" "ERROR: Failed to fetch ${url}"
+            echo "[${LOG_TAG}] ERROR: Failed to fetch ${url}" >&2
+            exit 1
+        fi
     elif command -v wget >/dev/null 2>&1; then
-        wget -q -T 30 -O "$out" "$url"
+        if ! wget -q -T 30 -O "$out" "$url"; then
+            logger -t "$LOG_TAG" "ERROR: Failed to fetch ${url}"
+            echo "[${LOG_TAG}] ERROR: Failed to fetch ${url}" >&2
+            exit 1
+        fi
     else
         logger -t "$LOG_TAG" "ERROR: neither curl nor wget is installed."
+        echo "[${LOG_TAG}] ERROR: neither curl nor wget is installed." >&2
         exit 1
     fi
 }
@@ -48,6 +56,7 @@ fetch "${BASE_URL}/manifest.sha256" "${TMP_MANIFEST}"
 REMOTE_HASH=$(awk '{print $1}' "${TMP_MANIFEST}")
 if [ -z "${REMOTE_HASH}" ] || [ "${#REMOTE_HASH}" -ne 64 ]; then
     logger -t "$LOG_TAG" "ERROR: Invalid manifest.sha256 received. Aborting."
+    echo "[${LOG_TAG}] ERROR: Invalid manifest.sha256 received. Aborting." >&2
     exit 1
 fi
 
@@ -65,6 +74,7 @@ fetch "${BASE_URL}/apply_pw2_shunt.sh" "${TMP_SCRIPT}"
 ACTUAL_HASH=$(sha256sum "${TMP_SCRIPT}" | awk '{print $1}')
 if [ "${ACTUAL_HASH}" != "${REMOTE_HASH}" ]; then
     logger -t "$LOG_TAG" "ERROR: Checksum mismatch (expected ${REMOTE_HASH}, got ${ACTUAL_HASH}). Aborting."
+    echo "[${LOG_TAG}] ERROR: Checksum mismatch (expected ${REMOTE_HASH}, got ${ACTUAL_HASH}). Aborting." >&2
     exit 1
 fi
 
