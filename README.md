@@ -47,9 +47,9 @@ Single-source-of-truth proxy routing repository. Edit plain-text rules in `src/`
   Go to **Config → `+` (Add)** and paste your preferred variant:
   
   - **Lean (Recommended):**
-    `https://raw.githubusercontent.com/geoxyl/shunt-rules/main/dist/shadowrocket-lean.conf`
+    `https://raw.githubusercontent.com/geoxyl/site-rules/refs/heads/main/dist/shadowrocket-lean.conf`
   - **Full / Fast-Path:**
-    `https://raw.githubusercontent.com/geoxyl/shunt-rules/main/dist/shadowrocket-full.conf`
+    `https://raw.githubusercontent.com/geoxyl/site-rules/refs/heads/main/dist/shadowrocket-full.conf`
 4. **Enable daily background updates:**
   Enable **Background App Refresh** for Shadowrocket in iOS Settings, then turn on daily config updates under **Shadowrocket → Settings → Update → Config**.
   
