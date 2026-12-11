@@ -76,7 +76,8 @@ Single-source-of-truth proxy routing repository. Edit plain-text rules in `src/`
 3. **Install the auto-sync script:**
   
   ```sh
-  curl -fsSL https://raw.githubusercontent.com/geoxyl/shunt-rules/main/openwrt/sync_pw2_rules.sh -o /usr/bin/sync_pw2_rules.sh
+  curl -fsSL https://raw.githubusercontent.com/geoxyl/site-rules/refs/heads/main/openwrt/sync_pw2_rules.sh -o /u
+sr/bin/sync_pw2_rules.sh
   chmod +x /usr/bin/sync_pw2_rules.sh
   ```
   
