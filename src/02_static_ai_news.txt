@@ -9,7 +9,7 @@
 # full:gspe1-ssl.ls.apple.com
 # full:gspe21-ssl.ls.apple.com
 # full:gspe35-ssl.ls.apple.com
-#f ull:configuration.ls.apple.com
+# full:configuration.ls.apple.com
 # full:apple.comscoreresearch.com
 
 # Core Apple News Endpoints
