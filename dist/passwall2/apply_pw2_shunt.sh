@@ -26,29 +26,7 @@ uci set passwall2.SR_1_Direct.ip_list='192.168.0.0/16
 # 2_STATIC_AI_News -> Bind to: STATIC node
 uci set passwall2.SR_2_Static=shunt_rules
 uci set passwall2.SR_2_Static.remarks='2_STATIC_AI_News'
-uci set passwall2.SR_2_Static.domain_list='domain:apple.news
-full:gspe1-ssl.ls.apple.com
-full:gspe21-ssl.ls.apple.com
-full:gspe35-ssl.ls.apple.com
-full:configuration.ls.apple.com
-full:apple.comscoreresearch.com
-full:news-edge.apple.com
-full:news-events.apple.com
-full:news-client.apple.com
-full:news-client-search.apple.com
-full:news-assets.apple.com
-full:news-todayconfig-edge.apple.com
-full:news-sports-events.apple.com
-full:news-app-events.apple.com
-full:newsletter-edge.apple.com
-full:news-record-edge.apple.com
-full:news.iadsdk.apple.com
-domain:news.apple-dns.net
-full:gateway.icloud.com
-full:cvws.icloud-content.com
-full:api.apple-cloudkit.com
-full:configuration.apple.com
-domain:gemini.google.com
+uci set passwall2.SR_2_Static.domain_list='domain:gemini.google.com
 domain:aistudio.google.com
 domain:notebooklm.google.com
 geosite:apple-intelligence
