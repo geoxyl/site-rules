@@ -7,6 +7,9 @@
 apple.com
 icloud.com
 icloud-content.com
+apple.news
+news.apple-dns.net
+full:apple.comscoreresearch.com
 
 # Dual-Market Override
 kimi.ai
