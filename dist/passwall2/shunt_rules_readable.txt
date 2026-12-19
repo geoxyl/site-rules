@@ -59,6 +59,9 @@ ID: SR_4_Proxy  |  Remarks: 4_PROXY_Overrides  |  Target: PROXY / Default node
 domain:apple.com
 domain:icloud.com
 domain:icloud-content.com
+domain:apple.news
+domain:news.apple-dns.net
+full:apple.comscoreresearch.com
 domain:kimi.ai
 domain:google.com
 domain:googleapis.com

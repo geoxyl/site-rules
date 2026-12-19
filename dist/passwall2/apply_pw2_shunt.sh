@@ -54,6 +54,9 @@ uci set passwall2.SR_4_Proxy.remarks='4_PROXY_Overrides'
 uci set passwall2.SR_4_Proxy.domain_list='domain:apple.com
 domain:icloud.com
 domain:icloud-content.com
+domain:apple.news
+domain:news.apple-dns.net
+full:apple.comscoreresearch.com
 domain:kimi.ai
 domain:google.com
 domain:googleapis.com
