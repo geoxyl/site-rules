@@ -5,32 +5,32 @@
 # ==============================================================================
 
 # Apple News Region & Location Services Defaults Check
-apple.news
-full:gspe1-ssl.ls.apple.com
-full:gspe21-ssl.ls.apple.com
-full:gspe35-ssl.ls.apple.com
-full:configuration.ls.apple.com
-full:apple.comscoreresearch.com
+# apple.news
+# full:gspe1-ssl.ls.apple.com
+# full:gspe21-ssl.ls.apple.com
+# full:gspe35-ssl.ls.apple.com
+#f ull:configuration.ls.apple.com
+# full:apple.comscoreresearch.com
 
 # Core Apple News Endpoints
-full:news-edge.apple.com
-full:news-events.apple.com
-full:news-client.apple.com
-full:news-client-search.apple.com
-full:news-assets.apple.com
-full:news-todayconfig-edge.apple.com
-full:news-sports-events.apple.com
-full:news-app-events.apple.com
-full:newsletter-edge.apple.com
-full:news-record-edge.apple.com
-full:news.iadsdk.apple.com
-news.apple-dns.net
+# full:news-edge.apple.com
+# full:news-events.apple.com
+# full:news-client.apple.com
+# full:news-client-search.apple.com
+# full:news-assets.apple.com
+# full:news-todayconfig-edge.apple.com
+# full:news-sports-events.apple.com
+# full:news-app-events.apple.com
+# full:newsletter-edge.apple.com
+# full:news-record-edge.apple.com
+# full:news.iadsdk.apple.com
+# news.apple-dns.net
 
 # Feed & CloudKit Content
-full:gateway.icloud.com
-full:cvws.icloud-content.com
-full:api.apple-cloudkit.com
-full:configuration.apple.com
+# full:gateway.icloud.com
+# full:cvws.icloud-content.com
+# full:api.apple-cloudkit.com
+# full:configuration.apple.com
 
 # Google AI Overrides (ensures these stay on STATIC above google.com -> PROXY)
 gemini.google.com
