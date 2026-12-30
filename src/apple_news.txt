@@ -1,0 +1,45 @@
+# ==============================================================================
+# [Apple News & GeoServices Region Checks]
+# Policy controlled by "apple_news" in policy.json (default: PROXY — works on
+# standard US proxy exit; flip policy to STATIC in policy.json if strict static
+# US IP is ever required again).
+#
+# IMPORTANT:
+#   - full:gateway.icloud.com MUST stay on PROXY/STATIC (not DIRECT): Apple News
+#     loads channels/feeds from CloudKit container com.apple.news.public via
+#     gateway.icloud.com; routing it DIRECT causes "Feed Unavailable / server or
+#     network unavailable" on individual articles & pages.
+#   - This group sits ABOVE src/apple_bulk_direct.txt (Tier 4.5 DIRECT) so
+#     cvws/cws/media.icloud-content.com stay on PROXY/STATIC while bulk iMessage
+#     uploads (gateway-asset / uslax2 / pXX-content.icloud-content.com) go DIRECT.
+# ==============================================================================
+
+# Apple News Storefront, Region & Location Services Defaults Check
+apple.news
+full:gspe1-ssl.ls.apple.com
+full:gspe21-ssl.ls.apple.com
+full:gspe35-ssl.ls.apple.com
+full:configuration.ls.apple.com
+full:apple.comscoreresearch.com
+
+# Core Apple News Endpoints
+full:news-edge.apple.com
+full:news-events.apple.com
+full:news-client.apple.com
+full:news-client-search.apple.com
+full:news-assets.apple.com
+full:news-todayconfig-edge.apple.com
+full:news-sports-events.apple.com
+full:news-app-events.apple.com
+full:newsletter-edge.apple.com
+full:news-record-edge.apple.com
+full:news.iadsdk.apple.com
+news.apple-dns.net
+
+# Apple News Feed & CloudKit Content (MUST sit above icloud-content.com -> DIRECT)
+full:gateway.icloud.com
+full:cvws.icloud-content.com
+full:cws.icloud-content.com
+full:media.icloud-content.com
+apple-cloudkit.com
+full:configuration.apple.com

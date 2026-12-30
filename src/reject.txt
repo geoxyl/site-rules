@@ -1,0 +1,11 @@
+# ==============================================================================
+# [REJECT] Optional Tier 0 Blocklist (Shadowrocket REJECT / PassWall 2 Blackhole)
+# Leave all entries commented out unless you explicitly want to block them.
+# Note: When this file has active entries, build.py generates SR_0_Reject for
+# PassWall 2 (bind it to Blackhole in LuCI).
+# ==============================================================================
+
+# Cleanly disable iCloud Private Relay so Safari/apps fall back to your proxy
+# (Apple's documented network-level opt-out domains):
+# full:mask.icloud.com
+# full:mask-h2.icloud.com

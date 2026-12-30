@@ -1,0 +1,42 @@
+name: Build Proxy Shunt Rules
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'policy.json'
+      - 'src/**'
+      - 'templates/**'
+      - 'scripts/**'
+      - '.github/workflows/build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Compile Shadowrocket & PassWall 2 rules
+        run: python3 scripts/build.py
+
+      - name: Commit updated dist/ artifacts
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dist/
+          if git diff --cached --quiet; then
+            echo "No changes in dist/, skipping commit."
+          else
+            git commit -m "chore(dist): rebuild Shadowrocket & PassWall 2 rules [skip ci]"
+            git push
+          fi

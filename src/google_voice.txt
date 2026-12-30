@@ -1,0 +1,12 @@
+# ==============================================================================
+# [Google Voice & VoIP / STUN Raw CIDRs]
+# Policy controlled by "google_voice" in policy.json (default: PROXY; change
+# policy to "STATIC" in policy.json to pin Google Voice to your STATIC node).
+# ==============================================================================
+
+full:voice.google.com
+full:lens.l.google.com
+full:stun.l.google.com
+telephony.goog
+74.125.39.0/24
+74.125.250.129/32

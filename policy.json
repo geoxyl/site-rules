@@ -1,0 +1,122 @@
+{
+  "shadowrocket": {
+    "china_domain_set_url": "https://raw.githubusercontent.com/Loyalsoldier/surge-rules/release/direct.txt",
+    "proxy_domain_set_url": "https://raw.githubusercontent.com/Loyalsoldier/surge-rules/release/proxy.txt",
+    "china_tld_direct": true,
+    "post_cn_proxy_domains": [
+      "apple.com",
+      "icloud.com"
+    ]
+  },
+  "groups": [
+    {
+      "id": "reject",
+      "description": "Optional Tier 0 blocklist (e.g., iCloud Private Relay mask or telemetry blocks)",
+      "policy": "REJECT",
+      "tier": "pre",
+      "files": ["reject.txt"]
+    },
+    {
+      "id": "direct_core",
+      "description": "Tier 1 DIRECT: Mandatory LAN CIDRs, APNs, captive portal, gs-loc-cn & Plex",
+      "policy": "DIRECT",
+      "tier": "pre",
+      "files": ["direct_core.txt"]
+    },
+    {
+      "id": "ai_us",
+      "description": "Tier 2 STATIC: Apple Intelligence & US AI services (change policy to PROXY once main US node testing passes)",
+      "policy": "STATIC",
+      "tier": "override",
+      "files": ["ai_extra.txt"],
+      "geosites": [
+        {
+          "tag": "apple-intelligence",
+          "url": "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/apple-intelligence.list"
+        },
+        {
+          "tag": "category-ai-!cn",
+          "url": "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/category-ai-!cn.list"
+        }
+      ]
+    },
+    {
+      "id": "streaming",
+      "description": "Tier 3 STREAMING: Strict Geo-IP streaming platforms",
+      "policy": "STREAMING",
+      "tier": "override",
+      "files": ["streaming_extra.txt"],
+      "geosites": [
+        {
+          "tag": "netflix",
+          "url": "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/netflix.list"
+        },
+        {
+          "tag": "disney",
+          "url": "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/disney.list"
+        },
+        {
+          "tag": "hulu",
+          "url": "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/hulu.list"
+        },
+        {
+          "tag": "hbo",
+          "url": "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/hbo.list"
+        },
+        {
+          "tag": "primevideo",
+          "url": "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/primevideo.list"
+        }
+      ]
+    },
+    {
+      "id": "apple_news",
+      "description": "Tier 4 PROXY: Apple News, GeoServices region checks & CloudKit feed endpoints (flip policy to STATIC if ever needed)",
+      "policy": "PROXY",
+      "tier": "override",
+      "files": ["apple_news.txt"]
+    },
+    {
+      "id": "apple_appstore",
+      "description": "Tier 4 PROXY: US App Store storefront, purchase APIs, TestFlight & assets (avoids GFW/CN-CDN filtering)",
+      "policy": "PROXY",
+      "tier": "override",
+      "files": ["apple_appstore.txt"]
+    },
+    {
+      "id": "apple_imessage_signaling",
+      "description": "Tier 4 PROXY: iMessage registration, lookup & identity signaling (ess.apple.com)",
+      "policy": "PROXY",
+      "tier": "override",
+      "files": ["apple_imessage_signaling.txt"]
+    },
+    {
+      "id": "meta",
+      "description": "Tier 4 PROXY: Meta / Facebook / Instagram / Threads (flip policy to STATIC if ever needed)",
+      "policy": "PROXY",
+      "tier": "override",
+      "files": ["meta.txt"]
+    },
+    {
+      "id": "google_voice",
+      "description": "Tier 4 PROXY: Google Voice domains & VoIP/STUN raw CIDRs (flip policy to STATIC if ever needed)",
+      "policy": "PROXY",
+      "tier": "override",
+      "files": ["google_voice.txt"]
+    },
+    {
+      "id": "proxy_overrides",
+      "description": "Tier 4 PROXY: Pre-CN collision overrides (kimi.ai, Bing, Microsoft, GitHub, Google, LinkedIn) & Telegram raw CIDRs",
+      "policy": "PROXY",
+      "tier": "override",
+      "files": ["proxy_overrides.txt"]
+    },
+    {
+      "id": "apple_bulk_direct",
+      "description": "Tier 4.5 DIRECT: iMessage MMCS bulk transfer (icloud-content.com), safely below Apple News gateway.icloud.com & cvws/cws/media.icloud-content.com",
+      "policy": "DIRECT",
+      "tier": "post_override",
+      "files": ["apple_bulk_direct.txt"]
+    }
+  ]
+}

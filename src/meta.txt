@@ -1,0 +1,14 @@
+# ==============================================================================
+# [Meta — Facebook / Instagram / Threads]
+# Policy controlled by "meta" in policy.json (default: PROXY; change policy to
+# "STATIC" in policy.json to route all Meta traffic via STATIC on both clients).
+# ==============================================================================
+
+facebook.com
+fb.com
+fbcdn.net
+fbsbx.com
+meta.com
+instagram.com
+cdninstagram.com
+threads.net

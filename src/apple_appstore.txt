@@ -1,0 +1,28 @@
+# ==============================================================================
+# [US App Store & TestFlight]
+# Policy controlled by "apple_appstore" in policy.json (default: PROXY).
+#
+# Why PROXY:
+#   - Apple's China CDN edge for apps.apple.com returns empty/blocked responses
+#     for many restricted US App Store apps (verified in v2fly #503).
+#   - testflight.apple.com and buy.itunes.apple.com frequently stall or trigger
+#     region-mismatch risk checks when accessed directly from China.
+#   - mzstatic.com & aaplimg.com sit above downstream China domain and GeoIP
+#     fallbacks so App Store icons, metadata, and downloads behave consistently
+#     across Shadowrocket and PassWall 2.
+# ==============================================================================
+
+# App Store Storefront, Search & Purchase APIs
+apps.apple.com
+itunes.apple.com
+
+# TestFlight & Beta Distribution
+testflight.apple.com
+beta.apple.com
+
+# App Store Assets & Binary CDNs
+# (If you ever want to offload large .ipa downloads to DIRECT in
+# src/apple_bulk_direct.txt, comment out aaplimg.com here so Tier 4 does not
+# shadow Tier 4.5; scripts/build.py automatically detects any shadowing conflict.)
+mzstatic.com
+aaplimg.com

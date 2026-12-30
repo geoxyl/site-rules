@@ -1,0 +1,32 @@
+# ==============================================================================
+# [DIRECT — Tier 4.5] Apple / iMessage Bulk Media Transfer
+# Policy controlled by "apple_bulk_direct" in policy.json (default: DIRECT).
+#
+# Placement is CRITICAL (evaluated BELOW Tier 2–4 PROXY/STATIC overrides and
+# ABOVE Tier 6 icloud.com / apple.com -> PROXY):
+#   - full:gateway.icloud.com, full:cvws.icloud-content.com,
+#     full:cws.icloud-content.com, and full:media.icloud-content.com already
+#     matched Tier 4 PROXY (src/apple_news.txt) above this tier, so Apple News
+#     CloudKit feeds & assets are NEVER shadowed.
+#   - iMessage MMCS multi-MB attachment hosts (gateway-asset.icloud-content.com,
+#     uslax2.icloud-content.com, pXX-content.icloud-content.com) fall through
+#     Tier 4 and hit DIRECT here, bypassing proxy tunnel overhead for large sends.
+#
+# To revert bulk iMessage uploads back to PROXY, change "apple_bulk_direct"
+# policy from "DIRECT" to "PROXY" in policy.json (or comment out entries below).
+# ==============================================================================
+
+# iMessage / iCloud MMCS Encrypted Media Upload & Download
+icloud-content.com
+
+# ------------------------------------------------------------------------------
+# Optional: Large iOS/macOS OTA Updates & App Store Binary CDN Direct Offload
+# Uncomment below if you want multi-GB OS updates / .ipa binaries to bypass
+# your proxy bandwidth. (Note: to uncomment *.aaplimg.com, also comment out
+# aaplimg.com in src/apple_appstore.txt so Tier 4 does not shadow Tier 4.5.)
+# ------------------------------------------------------------------------------
+# full:updates.cdn-apple.com
+# full:updates-http.cdn-apple.com
+# full:swcdn.apple.com
+# full:iosapps.itunes.g.aaplimg.com
+# full:osxapps.itunes.g.aaplimg.com

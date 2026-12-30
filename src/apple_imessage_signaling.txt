@@ -1,0 +1,13 @@
+# ==============================================================================
+# [iMessage Signaling & Identity]
+# Policy controlled by "apple_imessage_signaling" in policy.json (default: PROXY).
+#
+# iMessage traffic split across this repository:
+#   - Tier 1 DIRECT  (src/direct_core.txt):           APNs push (push.apple.com)
+#   - Tier 4 PROXY   (this file & apple_news.txt):    Registration/key lookup (ess.apple.com) &
+#                                                     CloudKit gateway (full:gateway.icloud.com)
+#   - Tier 4.5 DIRECT (src/apple_bulk_direct.txt):    Encrypted media uploads (icloud-content.com)
+# ==============================================================================
+
+# iMessage & FaceTime Identity / Registration / Key Lookup (init/query/identity.ess.apple.com)
+ess.apple.com

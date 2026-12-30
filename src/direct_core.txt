@@ -1,0 +1,29 @@
+# ==============================================================================
+# [DIRECT — Tier 1] Mandatory Local, Apple System/APNs & Plex Overrides
+# Syntax:
+#   example.com        -> suffix match (DOMAIN-SUFFIX / domain:)
+#   full:a.example.com -> exact host match (DOMAIN / full:)
+#   192.168.0.0/16     -> IP CIDR (IP-CIDR,...,no-resolve / ip_list)
+# ==============================================================================
+
+# Apple System Local Endpoints & Push Notifications (APNs)
+# Note: gs-loc-cn.apple.com is Apple's China Wi-Fi/cell positioning API (WLOC).
+# It locates by Wi-Fi BSSID payload (not exit IP), so keeping it DIRECT preserves
+# fast indoor positioning (Weather/Find My/Maps) with zero impact on Apple News.
+full:gs-loc-cn.apple.com
+full:captive.apple.com
+push.apple.com
+push-apple.com.akadns.net
+
+# Plex Media Server
+plex.direct
+plex.tv
+plex.bz
+plexapp.com
+
+# LAN & Private IP Ranges
+192.168.0.0/16
+10.0.0.0/8
+172.16.0.0/12
+100.64.0.0/10
+127.0.0.0/8

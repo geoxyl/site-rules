@@ -1,0 +1,66 @@
+# ==============================================================================
+# [PROXY — Tier 4] Pre-CN Collision Overrides & Raw-IP Rules
+# Policy controlled by "proxy_overrides" in policy.json (default: PROXY).
+# Sits above Loyalsoldier direct.txt / geosite:cn so dual-market & global services
+# never get hijacked into DIRECT.
+#
+# Note: General apple.com & icloud.com live in Tier 6 (post_cn_proxy_domains
+# in policy.json / geosite:geolocation-!cn) BELOW Tier 4.5 apple_bulk_direct
+# so optional bulk-offload rules in src/apple_bulk_direct.txt are not shadowed.
+# ==============================================================================
+
+# Dual-Market Override (collides with geosite:cn / direct.txt)
+kimi.ai
+
+# Microsoft Accounts, Outlook & Bing Pre-CN Overrides
+# (bing.com, live.com, and related Microsoft endpoints collide with
+# geosite:cn / direct.txt or optional China_Domain.list)
+outlook.com
+hotmail.com
+live.com
+live.net
+office365.com
+office.com
+office.net
+microsoftonline.com
+msauth.net
+msftauth.net
+bing.com
+bingapis.com
+
+# Google & AMP Pre-CN Overrides
+google.com
+googleapis.com
+gstatic.com
+ampproject.org
+ampproject.net
+ampproject.com
+g.co
+goo.gl
+
+# GitHub & Azure Blob Pre-CN Overrides
+github.com
+githubusercontent.com
+githubassets.com
+github.io
+githubapp.com
+github.dev
+githubstatus.com
+ghcr.io
+octocaptcha.com
+blob.core.windows.net
+
+# LinkedIn Pre-CN Override
+linkedin.com
+
+# Telegram Raw IP Ranges (bypasses GeoIP lookup for direct DC IP connections)
+91.105.192.0/23
+91.108.4.0/22
+91.108.8.0/22
+91.108.12.0/22
+91.108.16.0/22
+91.108.20.0/22
+91.108.56.0/22
+95.161.76.0/24
+149.154.160.0/20
+185.76.151.0/24

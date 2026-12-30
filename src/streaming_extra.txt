@@ -1,0 +1,15 @@
+# ==============================================================================
+# [Streaming — Custom Additions]
+# Policy controlled by "streaming" in policy.json (default: STREAMING).
+# Upstream geosites (netflix, disney, hulu, hbo, primevideo) are attached
+# automatically by scripts/build.py.
+# ==============================================================================
+
+# Peacock
+peacocktv.com
+nbcuni.com
+
+# Paramount+
+paramountplus.com
+pplusstatic.com
+cbsivideo.com

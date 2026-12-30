@@ -1,0 +1,29 @@
+# ==============================================================================
+# [US AI & Apple Intelligence — Supplemental Domains]
+# Policy controlled by "ai_us" in policy.json (default: STATIC; flip to PROXY
+# in policy.json if your main US node handles all AI services cleanly).
+#
+# Upstream geosites (geosite:apple-intelligence & geosite:category-ai-!cn) are
+# attached automatically by scripts/build.py. This file holds domains missing
+# from those upstream lists or dropped due to Shadowrocket's lack of DOMAIN-REGEX.
+# ==============================================================================
+
+# Apple Intelligence / Private Cloud Compute / Siri Extensions
+# (Missing from upstream geosite:apple-intelligence, which only has 5 domains)
+full:apple-relay.akamaized.net
+full:cp4.cloudflare.com
+full:aapps.mzstatic.com
+guzzoni.apple.com
+smoot.apple.com
+
+# ChatGPT / OpenAI Supplemental Endpoints
+# - webpubsub.azure.com covers ChatGPT async WebSocket streaming, which upstream
+#   category-ai-!cn only matches via DOMAIN-REGEX (ignored by Shadowrocket)
+# - client-api.arkoselabs.com covers OpenAI login challenge verification
+webpubsub.azure.com
+full:client-api.arkoselabs.com
+
+# Google AI Overrides (explicitly kept above google.com -> PROXY)
+gemini.google.com
+aistudio.google.com
+notebooklm.google.com
